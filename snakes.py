@@ -6,57 +6,160 @@ class Options(Frame):
 	def __init__(self, boss):
 		Frame.__init__(self, bg="white")
 		
+		self.init = False
+
 		self.deplVar, self.growVar = IntVar(), IntVar()
+		self.minVar, self.numVar = IntVar(), IntVar()
+		self.niveau = IntVar()
+		self.gameoverVar, self.languageVar = StringVar(), StringVar()
+
 		self.deplVar.set(boss.depl)
 		self.growVar.set(boss.grow)
-		
-		self.niveau = IntVar()
-		self.niveau.set(boss.niv)
-		
-		self.gameoverVar = StringVar()
-		self.gameoverVar.set(boss.g_over)
-		
-		self.minVar, self.numVar = IntVar(), IntVar()
 		self.minVar.set(boss.min)
 		self.numVar.set(boss.num)
+		self.niveau.set(boss.niv)		
+		self.gameoverVar.set(boss.g_over)
+		self.languageVar.set(boss.language)		
 		
-		self.fenScores, self.fenConfig, self.fenHelp, self.fenInstructions = None, None, None, None
+		self.fenScores, self.fenConfig, self.fenAbout, self.fenInstructions = None, None, None, None
 		
 		self.opt1 = Menubutton(self, text="Jeu", bg="white")
 		self.opt1.pack(side=LEFT)
 		
 		menu = Menu(self.opt1, tearoff=0)
+		self.menu0 = menu
+
 		menu.add_command(label="Nouvelle partie", command=self.newPart)
 		
-		cas = Menu(menu, tearoff=0)
-		cas.add_radiobutton(label="Facile", value=0, variable=self.niveau, command=self.defineLevel)
-		cas.add_radiobutton(label="Moyen", value=1, variable=self.niveau, command=self.defineLevel)
-		cas.add_radiobutton(label="Difficile", value=2, variable=self.niveau, command=self.defineLevel)
+		self.cas0 = Menu(menu, tearoff=0)
+		cas0 = self.cas0
+		cas0.add_radiobutton(label="Facile", value=0, variable=self.niveau, command=self.defineLevel)
+		cas0.add_radiobutton(label="Moyen", value=1, variable=self.niveau, command=self.defineLevel)
+		cas0.add_radiobutton(label="Difficile", value=2, variable=self.niveau, command=self.defineLevel)
 		
-		menu.add_cascade(label="Niveau", menu=cas)
+		menu.add_cascade(label="Niveau", menu=cas0)
+
 		menu.add_command(label="Scores", command=self.viewScores)
 		menu.add_command(label="Configuration", command=self.config)
+
 		menu.add_separator()
+
 		menu.add_command(label="Instructions", command=self.instructions)
 		
 		self.opt1.config(menu=menu)
 		
-		opt2 = Menubutton(self, text="A propos", bg="white")
-		opt2.pack(side=LEFT)
-		menu = Menu(opt2, tearoff=0)
-		menu.add_command(label="Aide", command=self.help)
+		self.opt2 = Menubutton(self, text="Aide", bg="white")
+		self.opt2.pack(side=LEFT)
+
+		menu = Menu(self.opt2, tearoff=0)
+		self.menu1 = menu
+
+		self.cas1 = Menu(menu, tearoff=0)
+		cas1 = self.cas1
+		cas1.add_radiobutton(label="Français (Fr)", value="fr", variable=self.languageVar, command=self.editLanguage)
+		cas1.add_radiobutton(label="English (En)", value="en", variable=self.languageVar, command=self.editLanguage)
+		menu.add_cascade(label="Langue", menu=cas1)
 		
-		opt2.configure(menu=menu)
+		menu.add_command(label="A propos", command=self.about)
 		
+		self.opt2.configure(menu=menu)
+
+	def editLanguage(self):
+		g_over = self.master.g_over
+		level = self.master.niv
+		lang = self.languageVar.get()
+		niv = { "fr": ["Facile", "Moyen", "Difficile"],
+				"en": ["Easy", "Medium", "Hard"]}
+		if lang == "fr":
+			self.opt1.config(text="Jeu")
+			self.menu0.entryconfig(0, label="Nouvelle partie")
+			self.menu0.entryconfig(1, label="Niveau")
+			self.cas0.entryconfig(0, label="Facile")
+			self.cas0.entryconfig(1, label="Moyen")
+			self.cas0.entryconfig(2, label="Difficile")
+			self.menu0.entryconfig(2, label="Scores")
+			self.menu0.entryconfig(3, label="Configurations")
+			self.menu0.entryconfig(5, label="Instructions")
+
+			self.opt2.config(text="Aide")
+			self.menu1.entryconfig(0, label="Langues")
+			self.menu1.entryconfig(1, label="A propos")
+
+			if g_over == "num":
+				__minnumTxt, __minnumValue = "Maxi score", self.master.field.dec_num
+			else:
+				__minnumTxt, __minnumValue = "Temps", self.master.field.dec_min
+			self.master.niveauscore.niveauLabel.config(text="Niveau > {}".format(niv[lang][level]))
+			self.master.niveauscore.scoreLabel.config(text="Score > {}".format(self.master.field.convertisseur(self.master.field.score, None)))
+			self.master.niveauscore.minnumLabel.config(text="{} - {}".format(__minnumTxt, self.master.field.convertisseur(__minnumValue, g_over)))
+			if not self.master.field.isPlaying:
+				__start = "Démarrer"
+			else:
+				if self.master.field.gameover:
+					__start = ">> Réessayer"
+				elif self.master.field.ps:
+					__start = ">> Pause"
+				else:
+					__start = "Continue"
+			self.master.field.startButton.config(text=__start)
+
+		else:
+			self.opt1.config(text="Game")
+			self.menu0.entryconfig(0, label="New game")
+			self.menu0.entryconfig(1, label="Level")
+			self.cas0.entryconfig(0, label="Easy")
+			self.cas0.entryconfig(1, label="Medium")
+			self.cas0.entryconfig(2, label="Hard")
+			self.menu0.entryconfig(2, label="Scores")
+			self.menu0.entryconfig(3, label="Configurations")
+			self.menu0.entryconfig(5, label="Instructions")
+
+			self.opt2.config(text="Help")
+			self.menu1.entryconfig(0, label="Languages")
+			self.menu1.entryconfig(1, label="About")
+
+			if g_over == "num":
+				__minnumTxt, __minnumValue = "Maxi score", self.master.field.dec_num
+			else:
+				__minnumTxt, __minnumValue = "Time", self.master.field.dec_min
+			self.master.niveauscore.niveauLabel.config(text="Level > {}".format(niv[lang][level]))
+			self.master.niveauscore.scoreLabel.config(text="Score > {}".format(self.master.field.convertisseur(self.master.field.score, None)))
+			self.master.niveauscore.minnumLabel.config(text="{} - {}".format(__minnumTxt, self.master.field.convertisseur(__minnumValue, g_over)))
+			if not self.master.field.isPlaying:
+				__start = "Start"
+			else:
+				if self.master.field.gameover:
+					__start = ">> Retry"
+				elif self.master.field.ps:
+					__start = ">> Pause"
+				else:
+					__start = "Continue"
+			self.master.field.startButton.config(text=__start)
+
+		if self.init:
+			self.master.language = self.languageVar.get()
+			self.master.field.data["language"] = self.languageVar.get()
+			self.master.field.saveData()
+
+		self.init = True
+
 	def viewScores(self):
 		self.master.field.ps = True
 		
 		if self.fenScores:
 			self.fenScores.destroy()
-				
+			
+		lang = self.master.language
 		self.view_score = self.master.field.data["level"]
-		txt = " > Les derniers scores"
-		self.txtLevel = ["Facile", "Moyen", "Difficile"]
+		if lang == "fr":
+			__txt, __rbtnTxt = " > Les derniers scores", "Mettre à zéro"
+			__you, __app, __view_score = "Toi", "Appréciations", "Voir les scores du niveau"
+		else:
+			__txt, __rbtnTxt = " > Latest scores", "Reset"
+			__you, __app, __view_score = "You", "Reviews", "View level scores"
+		self.txtLevel = { "fr": ["Facile", "Moyen", "Difficile"],
+						"en": ["Easy", "Medium", "Hard"]}
+		self.appColors = {"fr": [("Gagné", "green"), ("Nul", "grey"), ("Perdu", "red")], "en":  [("Win", "green"), ("Draw", "grey"), ("Lose", "red")]}
 		root = Toplevel(self)
 		self.fenScores = root
 		root.title("Snakes | Scores")
@@ -67,15 +170,15 @@ class Options(Frame):
 		snake_2 = snakes["snake_2"]
 		ij = self.view_score
 		
-		self.titleLabel = Label(root, text=self.txtLevel[ij]+txt, anchor=W)
+		self.titleLabel = Label(root, text=self.txtLevel[lang][ij]+__txt, anchor=W)
 		self.titleLabel.pack(fill=X, padx=10, pady=10)
 		
-		self.txtRemoved = self.txtLevel.pop(self.view_score)
+		self.txtRemoved = self.txtLevel[lang].pop(self.view_score)
 		
 		f0 = Frame(root)
-		Label(f0, text="Toi ").pack(side=LEFT)
+		Label(f0, text=__you).pack(side=LEFT)
 		Label(f0, text="Red-snake").pack(side=LEFT, padx=10)
-		Label(f0, text="Appréciation").pack()
+		Label(f0, text=__app).pack()
 		f0.pack(fill=X, padx=10, pady=10)
 		
 		ii = 0
@@ -85,11 +188,11 @@ class Options(Frame):
 			if snake_1[ij][xy] > -1 and snake_2[ij][xy] > -1:
 				self.snakes_label[2*ii] = Label(fra, text=self.master.field.convertisseur(snake_1[ij][xy], None))	
 				self.snakes_label[2*ii+1] = Label(fra, text=self.master.field.convertisseur(snake_2[ij][xy], None))
-				txt_app, cc = "Nul", "grey"
+				txt_app, cc = self.appColors[lang][1]
 				if snake_2[ij][xy] > snake_1[ij][xy]:
-					txt_app, cc = "Perdu", "red"
+					txt_app, cc = self.appColors[lang][2]
 				elif snake_1[ij][xy] > snake_2[ij][xy]:
-					txt_app, cc = "Gagné", "green"
+					txt_app, cc = self.appColors[lang][0]
 				self.snakes_app[ii] = Label(fra, text=txt_app, fg=cc)
 				
 				self.snakes_label[2*ii].pack(side=LEFT)
@@ -106,49 +209,59 @@ class Options(Frame):
 			fra.pack(fill=X, padx=10, pady=10)
 			ii += 1
 		
-		self.rbtn = Button(root, text="Mettre à zéro", bg="orange", state=[NORMAL, DISABLED][0 > snake_1[ij][0]], command=self.putAtzero)
-		self.rbtn.pack(side=LEFT, padx=5, pady=5)
+		self.rbtn = Button(root, text=__rbtnTxt, bg="orange", state=[NORMAL, DISABLED][0 > snake_1[ij][0]], command=self.putAtzero)
+		self.rbtn.pack(side=LEFT, anchor=NW, padx=5, pady=5)
 		fr = Frame(root, bd=.5, relief=SOLID)
-		Label(fr, text="Voir les scores du niveau").pack(padx=1, pady=5)
-		self.b1 = Button(fr, text=self.txtLevel[1], bg="light blue", command=self.viewScore_one)
-		self.b1.pack(side=RIGHT, padx=5, pady=5)
-		self.b0 = Button(fr, text=self.txtLevel[0], bg="light blue", command=self.viewScore_zero)
+		Label(fr, text=__view_score).pack(padx=1, pady=5)
+		self.b1 = Button(fr, text=self.txtLevel[lang][1], bg="light blue", command=self.viewScore_one)
+		self.b1.pack(side=LEFT, padx=5, pady=5)
+		self.b0 = Button(fr, text=self.txtLevel[lang][0], bg="light blue", command=self.viewScore_zero)
 		self.b0.pack(side=RIGHT, padx=5, pady=5)
 		fr.pack(side=RIGHT, padx=5, pady=5)
 		root.mainloop()
 		
 	def viewScore_zero(self):
-		txt = " > Les derniers scores"
-		r = self.txtLevel.pop(0)
-		self.titleLabel.config(text=r+txt)
+		lang = self.master.language
+		if lang == "fr":
+			__txt = " > Les derniers scores"
+		else:
+			__txt = " > Latest scores"
+	
+		r = self.txtLevel[lang].pop(0)
+		self.titleLabel.config(text=r+__txt)
 		self.b0.config(text=self.txtRemoved)	
-		self.txtLevel.insert(0, self.txtRemoved)
+		self.txtLevel[lang].insert(0, self.txtRemoved)
 		self.txtRemoved = r
-		if r.lower() == "facile":
+		if r.lower() == "facile" or r.lower() == "easy":
 			self.view_score = 0
-		elif r.lower() == "moyen":
+		elif r.lower() == "moyen" or r.lower() == "medium":
 			self.view_score = 1
 		else:
 			self.view_score = 2
 		self.viewScore()
 		
 	def viewScore_one(self):
-		txt = " > Les derniers scores"
-		r = self.txtLevel.pop(1)
+		lang = self.master.language
+		if lang == "fr":
+			__txt = " > Les derniers scores"
+		else:
+			__txt = " > Latest scores"
+		r = self.txtLevel[lang].pop(1)
 		
-		self.titleLabel.config(text=r+txt)
+		self.titleLabel.config(text=r+__txt)
 		self.b1.config(text=self.txtRemoved)
-		self.txtLevel.append(self.txtRemoved)
+		self.txtLevel[lang].append(self.txtRemoved)
 		self.txtRemoved = r
-		if r.lower() == "facile":
+		if r.lower() == "facile" or r.lower() == "easy":
 			self.view_score = 0
-		elif r.lower() == "moyen":
+		elif r.lower() == "moyen" or r.lower() == "medium":
 			self.view_score = 1
 		else:
 			self.view_score = 2
 		self.viewScore()
 		
 	def viewScore(self):
+		lang = self.master.language
 		ij = self.view_score
 		snakes = self.master.field.data["score"]
 		snake_1 = snakes["snake_1"][ij]
@@ -164,11 +277,11 @@ class Options(Frame):
 				self.snakes_label[2*ii].config(text=self.master.field.convertisseur(snake_1[ii], None))
 				self.snakes_label[2*ii+1].config(text=self.master.field.convertisseur(snake_2[ii], None))
 				
-				txt_app, cc = "Nul", "grey"
+				txt_app, cc = self.appColors[lang][1]
 				if snake_2[ii] > snake_1[ii]:
-					txt_app, cc = "Perdu", "red"
+					txt_app, cc = self.appColors[lang][2]
 				elif snake_1[ii] > snake_2[ii]:
-					txt_app, cc = "Gagné", "green"
+					txt_app, cc = self.appColors[lang][0]
 				self.snakes_app[ii].config(text=txt_app, fg=cc)
 			else:
 				self.snakes_label[2*ii].config(text="   -   ")
@@ -183,15 +296,19 @@ class Options(Frame):
 		self.master.field.saveData()
 		
 	def defineLevel(self):
-		niv = ["Facile", "Moyen", "Difficile"]
+		niv = self.master.langNiv
+		lang = self.master.language
 		e = self.niveau.get()
 		if e != self.master.field.data["level"]:
 			self.master.niv = e
+			__txt = "Niveau"
+			if lang == "en":
+				__txt = "Level"
 			if self.master.field.isPlaying:
 				self.newPart()
 			self.master.field.data["level"] = e
 			self.master.field.level = e
-			self.master.niveauscore.niveauLabel.config(text="Niveau > {}".format(niv[e]))
+			self.master.niveauscore.niveauLabel.config(text="{} > {}".format(__txt, niv[lang][e]))
 			self.master.field.saveData()
 		
 	def newPart(self):
@@ -215,34 +332,43 @@ class Options(Frame):
 		self.master.field.ps = True
 		fen = Toplevel(self)
 		self.fenConfig = fen
-		fen.title("Snakes | Configuration")
+		fen.title("Snakes | Configurations")
 		fen.resizable(width=False, height=False)
 	
 		fra1 = Frame(fen, bd=.5, relief=SOLID)
 		fra1.pack(fill=X, ipadx=5, ipady=5, padx=5, pady=5)
-	
-		Label(fra1, bd=1, anchor=W, justify=LEFT, text="> Déplacement automatique").pack(fill=X)
-		Radiobutton(fra1, text="Non", value=0, variable=self.deplVar).pack(side=LEFT)
-		Radiobutton(fra1, text="Oui", value=1, variable=self.deplVar).pack(side=LEFT)
+		if self.master.language == "fr":
+			__txt, __y, __n = "Déplacement automatique", "Oui", "Non"
+			__growup = "Allonger les serpents"
+			__go, __wall = "La partie se termine : ", "Si je cogne le mur"
+			__min, __highscore = "A la fin du temps", "Avec un score maxi de"
+		else:
+			__txt, __y, __n = "Automatic movement", "Yes", "No"
+			__growup = "Longer snakes"
+			__go, __wall = "Game over : ", "On wall collision"
+			__min, __highscore = "At time's end", "With a max score of"
+		Label(fra1, bd=1, anchor=W, justify=LEFT, text="> {}".format(__txt)).pack(fill=X)
+		Radiobutton(fra1, text=__n, value=0, variable=self.deplVar).pack(side=LEFT)
+		Radiobutton(fra1, text=__y, value=1, variable=self.deplVar).pack(side=LEFT)
 		
 		fra2 = Frame(fen, bd=.5, relief=SOLID)
 		fra2.pack(fill=X, ipadx=5, ipady=5, padx=5, pady=5)
 	
-		Label(fra2, bd=1, anchor=W, justify=LEFT, text="> Allonger les serpents").pack(fill=X)
-		Radiobutton(fra2, text="Non", value=0, variable=self.growVar).pack(side=LEFT)
-		Radiobutton(fra2, text="Oui", value=1, variable=self.growVar).pack(side=LEFT)
+		Label(fra2, bd=1, anchor=W, justify=LEFT, text="> {}".format(__growup)).pack(fill=X)
+		Radiobutton(fra2, text=__n, value=0, variable=self.growVar).pack(side=LEFT)
+		Radiobutton(fra2, text=__y, value=1, variable=self.growVar).pack(side=LEFT)
 		
 		fra3 = Frame(fen, bd=.5, relief=SOLID)
 		fra3.pack(fill=X, ipadx=5, ipady=5, padx=5, pady=5)
 		
-		Label(fra3, text="> La partie se termine : ", anchor=W).pack(fill=X)
-		Radiobutton(fra3, text="Si je cogne le mur", state=DISABLED, anchor=W).pack(fill=X)
-		self.minRbutton = Radiobutton(fra3, text="A la fin du minuteur ({} min)".format(self.minVar.get()), value="min", anchor=W, variable=self.gameoverVar, command=self.defineGover)
+		Label(fra3, text="> {}".format(__go), anchor=W).pack(fill=X)
+		Radiobutton(fra3, text=__wall, state=DISABLED, anchor=W).pack(fill=X)
+		self.minRbutton = Radiobutton(fra3, text="{} ({} min)".format(__min, self.minVar.get()), value="min", anchor=W, variable=self.gameoverVar, command=self.defineGover)
 		self.minRbutton.pack(fill=X)
 		self.minScale = Scale(fra3, from_=1, to=5, showvalue=0, orient=HORIZONTAL, tickinterval=1, variable=self.minVar, command=self.updateTextMin)
 		self.minScale.pack()
 		
-		self.numRbutton = Radiobutton(fra3, text="Avec un score maxi de {}".format(self.numVar.get()), anchor=W, value="num", variable=self.gameoverVar, command=self.defineGover)
+		self.numRbutton = Radiobutton(fra3, text="{} {}".format(__highscore, self.numVar.get()), anchor=W, value="num", variable=self.gameoverVar, command=self.defineGover)
 		self.numRbutton.pack(fill=X)
 		self.numScale = Scale(fra3, from_=100, to=500, length=200,orient=HORIZONTAL, tickinterval=100, variable=self.numVar, command=self.updateTextNum)
 		self.numScale.pack()
@@ -254,21 +380,32 @@ class Options(Frame):
 		fen.mainloop()
 		
 	def updateTextNum(self, e):
-		self.numRbutton.config(text="Avec un score maxi de {}".format(e))
+		__txt = "Avec un score maxi de"
+		if self.master.language == "en":
+			__txt = "With a max score of"
+		self.numRbutton.config(text="{} {}".format(__txt, e))
 		
 	def updateTextMin(self, e):
-		self.minRbutton.config(text="A la fin du minuteur ({} min)".format(e))
+		__txt = "A la fin du temps"
+		if self.master.language == "en":
+			__txt = "At time's end"
+		self.minRbutton.config(text="{} ({} min)".format(__txt, e))
 		
-	def help(self):
-		if self.fenHelp:
-			self.fenHelp.destroy()
+	def about(self):
+		if self.fenAbout:
+			self.fenAbout.destroy()
 			
 		self.master.field.ps = True
 		root = Toplevel(self)
-		self.fenHelp = root
-		root.title("Snakes | Aide")
+		self.fenAbout, __title = root, "Aide"
+		if self.master.language == "en":
+			__title = "Help"
+		root.title("Snakes | {}".format(__title))
 		root.resizable(width=False, height=False)
-		Message(root, text="Guider votre serpent avec les touches de directions de votre clavier.\n\n<Up> pour la direction de haut\n<Down> pour la direction du bas\n<Left> pour la direction de gauche\n<Right> pour la direction de droite").pack()
+		__txt = "Guide ton serpent avec les touches de direction de ton clavier.\n\n<Up> pour la direction de haut\n<Down> pour la direction du bas\n<Left> pour la direction de gauche\n<Right> pour la direction de droite"
+		if self.master.language == "en":
+			__txt = "Use arrow keys to move.\n\n<Up> to go up\n<Down> to go down\n<Left> to go left\n<Right> to go right"
+		Message(root, text=__txt).pack()
 		root.mainloop()
 		
 	def instructions(self):
@@ -280,7 +417,10 @@ class Options(Frame):
 		self.fenInstructions = root
 		root.title("Snakes | Instructions")
 		root.resizable(width=False, height=False)
-		Message(root, text="Vous devez relever le défis contre un serpent gourmand dans une cage. Le jeu consiste à guider votre serpent pour qu'il mange autant d'éléments possible que Red-snake afin de pouvoir gagner la partie.").pack()
+		__txt = "Vous devez relever le défi contre un serpent gourmand dans une cage. Le jeu consiste à manger autant d'éléments possible que Red-snake afin de pouvoir gagner la partie."
+		if self.master.language == "en":
+			__txt = "Take on the challenge against a greedy snake in a cage. Eat as many items as Red-snake to win."
+		Message(root, text=__txt).pack()
 		root.mainloop()
 		
 	def defineGover(self):
@@ -305,9 +445,15 @@ class Options(Frame):
 		value = min_
 		if g_over == "num":
 			value = num
-			Niveauscore.minnumLabel.config(text="Maxi score - {}".format(num))
+			__txt = "Maxi score"
+			if self.master.language == "en":
+				__txt = "Maxi score"
+			Niveauscore.minnumLabel.config(text="{} - 0{}".format(__txt, num))
 		elif g_over == "min":
-			Niveauscore.minnumLabel.config(text="Minuteur - 0{}:00".format(min_))
+			__txt = "Temps"
+			if self.master.language == "en":
+				__txt = "Time"
+			Niveauscore.minnumLabel.config(text="{} - 0{}:00".format(__txt, min_))
 			
 		Field.data["config"]["depl"] = depl
 		Field.data["config"]["grow"] = grow
@@ -337,7 +483,7 @@ class Niveauscore(Frame):
 		
 		self.niveauLabel = Label(self, text="Niveau > Facile", anchor=NW)
 		self.scoreLabel = Label(self, text="Score > 0000")
-		self.minnumLabel = Label(self, text="Minuteur - 01:00")
+		self.minnumLabel = Label(self, text="Temps - 01:00")
 		can = Canvas(self, width=100, height=20)
 		
 		for ij in range(0,6):
@@ -357,7 +503,7 @@ class Field(Frame):
 	def __init__(self, boss):
 		Frame.__init__(self)
 
-		self.data = {"score": {"snake_1": {0:[-1, -1, -1, -1, -1], 1:[-1, -1, -1, -1, -1], 2:[-1, -1, -1, -1, -1]}, "snake_2": {0:[-1, -1, -1, -1, -1], 1:[-1, -1, -1, -1, -1], 2:[-1, -1, -1, -1, -1]}}, "level":0, "config": {"depl": 0, "grow": 0, "game_over": { "value": "min", "min":1, "num": 0}}}
+		self.data = {"language": "fr", "score": {"snake_1": {0:[-1, -1, -1, -1, -1], 1:[-1, -1, -1, -1, -1], 2:[-1, -1, -1, -1, -1]}, "snake_2": {0:[-1, -1, -1, -1, -1], 1:[-1, -1, -1, -1, -1], 2:[-1, -1, -1, -1, -1]}}, "level":0, "config": {"depl": 0, "grow": 0, "game_over": { "value": "min", "min":1, "num": 100}}}
 		self.red_snake_after, self.snake_after = None, None
 	
 		self.can = Canvas(self, width=400, height=400, bg="white", relief=SOLID, bd=1)
@@ -371,6 +517,7 @@ class Field(Frame):
 		self.isPlaying = False
 		self.init, self.ps = False, False
 		self.count = 0
+		self.dec_min, self.dec_num = 60, 100
 		self.gameover = False
 		self.score, self.red_score = 0, 0
 		self.len, self.eat = 20, False
@@ -594,11 +741,15 @@ class Field(Frame):
 		
 	def decompteur(self):	
 		Niveauscore = self.master.niveauscore
-		Niveauscore.minnumLabel.config(text="Minuteur - {}".format(self.convertisseur(self.dec_min, "min")))
+		if self.master.language == "fr":
+			__txt = "Temps"
+		else:
+			__txt = "Time"
+		Niveauscore.minnumLabel.config(text="{} - {}".format(__txt, self.convertisseur(self.dec_min, "min")))
 		if not self.gameover and not self.ps and self.master.g_over == "min" and self.dec_min:
 			self.dec_min -= 1
 			if not self.dec_min:
-				Niveauscore.minnumLabel.config(text="Minuteur - 00:00")
+				Niveauscore.minnumLabel.config(text="{} - 00:00".format(__txt))
 			else:
 				self.can.after(1000, self.decompteur)
 		
@@ -623,8 +774,6 @@ class Field(Frame):
 		
 	def pause(self):
 		if not self.gameover:
-			self.dec_min = self.master.min*60
-			self.dec_num = self.master.num
 			self.grow = self.master.grow
 			self.depl = self.master.depl
 			self.g_over = self.master.g_over
@@ -641,6 +790,7 @@ class Field(Frame):
 				self.driveRedSnake()
 				if self.depl:
 					self.autoSnake()
+				self.decompteur()
 		else:
 			self.master.options.newPart
 
@@ -670,9 +820,15 @@ class Field(Frame):
 				self.gameover = True
 				txt = "GAME OVER"
 				if self.master.g_over == "num" and (self.score == dec_num or self.red_score == dec_num):
-					txt = "MAXIMUM ATTEINT"
+					if self.master.language == "fr":
+						txt = "MAXIMUM ATTEINT"
+					else:
+						txt = "MAXI SCORE REACHED"
 				elif self.master.g_over == "min" and not self.dec_min:
-					txt = "TEMPS ÉCOULÉ"
+					if self.master.language == "fr":
+						txt = "TEMPS ÉCOULÉ"
+					else:
+						txt = "TIME IS OVER"
 				self.can.create_text(200, 200, text=txt, font="Arial 15 bold", fill="red")
 				self.saveData()
 				
@@ -706,7 +862,11 @@ class Field(Frame):
 			self.can.itemconfigure(items[value], fill=head)	
 						
 			if self.gameover:
-				self.startButton.config(text="Réessayer", bg="light green", command=self.master.options.newPart)
+				if self.master.language == "fr":
+					__txt = ">> Réessayer"
+				else:
+					__txt = ">> Retry"
+				self.startButton.config(text=__txt, bg="light green", command=self.master.options.newPart)
 							
 			if snake == self.serp and self.depl:
 				if self.snake_after:
@@ -746,6 +906,7 @@ class Game(Tk):
 		
 		self.min, self.num, self.g_over = 1, 100, "min"
 		self.niv, self.depl, self.grow = 0, 0, 0
+		self.language = "fr"
 		
 		self.options = Options(self)
 		self.niveauscore = Niveauscore(self)
@@ -760,12 +921,14 @@ class Game(Tk):
 		self.bind("<Up>", self.field.top)
 		self.bind("<Down>", self.field.bottom)
 		
+		self.langNiv = { "fr": ["Facile", "Moyen", "Difficile"],
+					"en": ["Easy", "Medium", "Hard"]}
 		try:
-			niv = ["Facile", "Moyen", "Difficile"]
 			with open("./snakes.data", "rb") as fic:
 				data = pickle.Unpickler(fic).load()
 				if data:
 					config = data["config"]
+					self.language = data["language"]
 					self.niv = data["level"]
 					self.depl = config["depl"]
 					self.grow = config["grow"]
@@ -773,6 +936,7 @@ class Game(Tk):
 					self.min = config["game_over"]["min"]
 					self.num = config["game_over"]["num"]
 					
+					self.options.languageVar.set(self.language)
 					self.options.niveau.set(self.niv)
 					self.options.deplVar.set(self.depl)
 					self.options.growVar.set(self.grow)
@@ -780,15 +944,19 @@ class Game(Tk):
 					self.options.numVar.set(self.num)
 					self.options.gameoverVar.set(self.g_over)
 					
-					self.niveauscore.niveauLabel.config(text="Niveau > {}".format(niv[self.niv]))
+					self.niveauscore.niveauLabel.config(text="Niveau > {}".format(self.langNiv[self.language][self.niv]))
 					if self.g_over == "min":
-						self.niveauscore.minnumLabel.config(text="Minuteur - 0{}:00".format(self.min))
+						self.niveauscore.minnumLabel.config(text="Temps - 0{}:00".format(self.min))
 					else:
 						self.niveauscore.minnumLabel.config(text="Maxi score - {}".format(self.num))
 					
-					self.field.data = data
+					self.field.dec_min = config["game_over"]["min"]*60
+					self.field.dec_num = config["game_over"]["num"]
+					self.field.data = data.copy()
 		except:
 			self.initialization()
+
+		self.options.editLanguage()
 
 	def initialization(self):
 		with open("./snakes.data", "wb") as fic:
